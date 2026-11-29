@@ -28,7 +28,6 @@ final class CollapseBar: NSObject {
     // One item cannot be wider than half the screen, so a second one backs up the divider:
     // together they never fit, whatever room the front app's menus leave.
     private var spare: NSStatusItem?
-    private var isHeldOpen = false
 
     override init() {
         super.init()
@@ -67,13 +66,7 @@ final class CollapseBar: NSObject {
     }
 
     func resumeCollapse() {
-        if !isHeldOpen, UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
-    }
-
-    /// Stays expanded while settings are in front, so everything can be seen and arranged.
-    func holdOpen(_ hold: Bool) {
-        isHeldOpen = hold
-        if hold { suspendCollapse() } else { resumeCollapse() }
+        if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
     }
 
     /// Restores the state of the last run, once the items have their positions.
