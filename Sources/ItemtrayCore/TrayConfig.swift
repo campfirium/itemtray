@@ -62,9 +62,12 @@ public struct TrayConfig: Equatable {
         }
     }
 
-    /// Bundle IDs to show in the menu bar, left to right.
-    public func menuBarOrder(running: Set<String>, badged: Set<String>) -> [String] {
-        bundleIDs(in: .whenBadged).filter(badged.contains)
+    /// Bundle IDs to show in the menu bar, left to right. Hidden apps join at the left
+    /// only while expanded.
+    public func menuBarOrder(running: Set<String>, badged: Set<String>,
+                             showingHidden: Bool = false) -> [String] {
+        (showingHidden ? bundleIDs(in: .hidden) : [])
+            + bundleIDs(in: .whenBadged).filter(badged.contains)
             + bundleIDs(in: .whenRunning).filter(running.contains)
             + bundleIDs(in: .always)
     }

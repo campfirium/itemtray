@@ -7,6 +7,7 @@ final class TrayController: NSObject {
     private let model = TrayModel()
     private let slots = MenuBarSlots()
     private var trayItem: NSStatusItem?
+    private var showingHidden = false
     private lazy var settings = SettingsWindow(model: model) { [weak self] in self?.addApp() }
 
     func start() {
@@ -29,7 +30,9 @@ final class TrayController: NSObject {
     }
 
     private func render() {
-        let order = model.config.menuBarOrder(running: Set(model.running), badged: model.badgedIDs)
+        updateTrayIcon()
+        let order = model.config.menuBarOrder(running: Set(model.running), badged: model.badgedIDs,
+                                              showingHidden: showingHidden)
         slots.show(order.compactMap { id in
             AppInfo(bundleID: id).map { ($0, model.badge(for: $0)) }
         })
@@ -39,9 +42,36 @@ final class TrayController: NSObject {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = "itemtray"
         item.isVisible = true
-        item.button?.image = NSImage(systemSymbolName: "tray", accessibilityDescription: "Itemtray")
-        item.menu = menu(for: nil)
+        item.button?.target = self
+        item.button?.action = #selector(trayClicked)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         return item
+    }
+
+    private var hasHiddenApps: Bool {
+        !model.config.bundleIDs(in: .hidden).isEmpty
+    }
+
+    /// A chevron while there are hidden apps to expand, the tray symbol otherwise.
+    private func updateTrayIcon() {
+        if !hasHiddenApps { showingHidden = false }
+        let symbol = !hasHiddenApps ? "tray" : showingHidden ? "chevron.right" : "chevron.left"
+        trayItem?.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Itemtray")
+    }
+
+    /// Left click expands or collapses hidden apps. Right click, or any click while
+    /// nothing is hidden, opens the menu.
+    @objc private func trayClicked() {
+        let event = NSApp.currentEvent
+        let secondary = event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
+        if hasHiddenApps && !secondary {
+            model.adoptMenuBarOrder()
+            showingHidden.toggle()
+            return render()
+        }
+        trayItem?.menu = menu(for: nil)
+        trayItem?.button?.performClick(nil)
+        trayItem?.menu = nil
     }
 
     private func activate(_ bundleID: String) {
