@@ -15,6 +15,8 @@ struct SettingsView: View {
             Divider()
             AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
                    model: model, behavior: nil)
+            Text("To tuck away other icons, ⌘-drag them left of the ｜ in the menu bar, then click the arrow.")
+                .foregroundStyle(.secondary)
             Divider()
             footer
         }

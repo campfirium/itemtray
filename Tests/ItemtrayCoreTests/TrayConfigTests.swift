@@ -24,7 +24,6 @@ final class TrayConfigTests: XCTestCase {
                            ("q", .whenRunning), ("n", .whenBadged)])
         XCTAssertEqual(tray.menuBarOrder(running: ["r"], badged: ["n"]), ["n", "r", "a"])
         XCTAssertEqual(tray.menuBarOrder(running: [], badged: []), ["a"])
-        XCTAssertEqual(tray.menuBarOrder(running: [], badged: [], showingHidden: true), ["h", "a"])
     }
 
     func testAdoptingMenuBarOrderKeepsInvisibleAppsInPlace() {

@@ -9,7 +9,7 @@ final class TrayModel: ObservableObject {
     @Published private(set) var badges: [String: String]?
 
     /// Reads the order the user arranged in the menu bar, so a change does not undo it.
-    var menuBarOrder: () -> [String]? = { nil }
+    var menuBarOrders: () -> [[String]] = { [] }
     var onChange: () -> Void = {}
 
     private let store = TrayConfigStore(defaults: .standard)
@@ -51,9 +51,8 @@ final class TrayModel: ObservableObject {
     }
 
     func adoptMenuBarOrder() {
-        guard let order = menuBarOrder() else { return }
         var adopted = config
-        adopted.adoptOrder(order)
+        menuBarOrders().forEach { adopted.adoptOrder($0) }
         guard adopted != config else { return }
         config = adopted
         store.save(config)
