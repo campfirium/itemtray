@@ -18,8 +18,12 @@ final class TrayController: NSObject {
             items.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
         }
         model.menuBarOrders = { [weak self] in
-            guard let self, !placer.isMoving else { return [] }
+            guard let self, !placer.isBusy else { return [] }
             return [shown, hidden].compactMap { $0.visibleOrder() }
+        }
+        // Hidden-row items are off screen while collapsed, so only shown rows are reordered.
+        model.onPlaced = { [weak self] behavior, order in
+            if behavior != .hidden { self?.placer.reorder(order) }
         }
         model.start()
         model.onChange = { [weak self] in self?.render() }
