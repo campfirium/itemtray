@@ -69,7 +69,14 @@ final class AppActions: NSObject {
         // Opening a bare executable would run it in Terminal.
         guard let app = AppInfo(bundleID: key), !key.hasPrefix("/") || Launcher.isLauncher(key: key)
         else { return NSSound.beep() }
-        NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
+        // A launcher can take long to show anything, and opening it again would start it twice.
+        let isLauncher = Launcher.isLauncher(key: key)
+        if isLauncher, model.starting.keys.contains(key) { return }
+        if isLauncher { model.starting.begin(key) }
+        NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration()) {
+            [weak model] _, error in
+            if error != nil { DispatchQueue.main.async { model?.starting.end(key) } }
+        }
     }
 
     @discardableResult

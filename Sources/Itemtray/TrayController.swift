@@ -73,6 +73,7 @@ final class TrayController: NSObject {
         if bar == nil { bar = makeBar() }
         let tucked = model.config.bundleIDs(in: .hidden)
         hidden.show(apps(tucked), members: Set(tucked))
+        for items in [shown, hidden] { items.blink(model.starting.keys) }
         if !shown.appeared.isEmpty { placer.schedule() }
     }
 

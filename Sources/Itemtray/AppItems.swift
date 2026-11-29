@@ -7,6 +7,7 @@ final class AppItems: NSObject {
     var onClick: (_ bundleID: String) -> Void = { _ in }
     var menu: (_ bundleID: String) -> NSMenu = { _ in NSMenu() }
 
+    private static let blinkKey = "starting"
     private let group: String
     private var items: [String: NSStatusItem] = [:]
     /// Apps whose item has appeared and has not been checked for its place yet.
@@ -46,6 +47,26 @@ final class AppItems: NSObject {
 
     func window(for id: String) -> NSWindow? {
         items[id].flatMap { $0.isVisible ? $0.button?.window : nil }
+    }
+
+    /// Blinks the items of apps that are starting.
+    func blink(_ starting: Set<String>) {
+        for (id, item) in items {
+            guard let button = item.button else { continue }
+            button.wantsLayer = true
+            guard starting.contains(id) else {
+                button.layer?.removeAnimation(forKey: Self.blinkKey)
+                continue
+            }
+            if button.layer?.animation(forKey: Self.blinkKey) != nil { continue }
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 1
+            fade.toValue = 0.25
+            fade.duration = 0.6
+            fade.autoreverses = true
+            fade.repeatCount = .infinity
+            button.layer?.add(fade, forKey: Self.blinkKey)
+        }
     }
 
     /// The apps as they are arranged on screen now; nil when positions cannot be trusted.

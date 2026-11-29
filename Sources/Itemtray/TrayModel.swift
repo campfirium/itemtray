@@ -18,6 +18,7 @@ final class TrayModel: ObservableObject {
     private let poller = BadgePoller()
     private let runningApps = RunningApps()
     private let launches = LauncherTracker()
+    let starting = StartingApps()
 
     init() {
         config = store.load()
@@ -27,7 +28,9 @@ final class TrayModel: ObservableObject {
         runningApps.onChange = { [weak self] in
             guard let self else { return }
             self.update { self.running = self.runningApps.bundleIDs }
+            self.endStarted()
         }
+        starting.onChange = { [weak self] in self?.onChange() }
         launches.config = { [weak self] in self?.config ?? TrayConfig() }
         launches.onFound = { [weak self] target, launcher in self?.track(target, for: launcher) }
         runningApps.onLaunch = { [weak self] in self?.launches.launched($0) }
@@ -56,6 +59,7 @@ final class TrayModel: ObservableObject {
 
     func track(_ target: String?, for key: String) {
         update { config.track(target, for: key) }
+        endStarted()
     }
 
     func place(_ bundleID: String, in behavior: Behavior, before target: String? = nil) {
@@ -66,6 +70,14 @@ final class TrayModel: ObservableObject {
 
     func remove(_ bundleID: String) {
         update { config.remove(bundleID) }
+        starting.end(bundleID)
+    }
+
+    /// A launcher has started once the program it tracks is running.
+    private func endStarted() {
+        for key in starting.keys {
+            if let target = config.target(of: key), !AppKey.running(target).isEmpty { starting.end(key) }
+        }
     }
 
     func adoptMenuBarOrder() {
