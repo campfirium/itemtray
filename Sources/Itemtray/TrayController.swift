@@ -21,6 +21,11 @@ final class TrayController: NSObject {
             guard let self, !placer.isBusy else { return [] }
             return [shown, hidden].compactMap { $0.visibleOrder() }
         }
+        // The synthesized drag can push the settings window away; bring it back.
+        placer.willDrag = { [weak self] in
+            guard self?.settings.isOpen == true else { return {} }
+            return { self?.settings.show() }
+        }
         // Hidden-row items are off screen while collapsed, so only shown rows are reordered.
         model.onPlaced = { [weak self] behavior, order in
             if behavior != .hidden { self?.placer.reorder(order) }

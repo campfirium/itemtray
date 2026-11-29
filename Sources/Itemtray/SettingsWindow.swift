@@ -11,6 +11,8 @@ final class SettingsWindow {
         self.addApp = addApp
     }
 
+    var isOpen: Bool { window?.isVisible == true }
+
     func show() {
         let window = self.window ?? makeWindow()
         self.window = window

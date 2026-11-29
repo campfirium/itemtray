@@ -9,6 +9,9 @@ final class ItemPlacer {
     private let items: AppItems
     private let bar: () -> CollapseBar?
     private var scheduled: DispatchWorkItem?
+    /// Called before the first drag; the returned closure runs after the last one.
+    var willDrag: () -> () -> Void = { {} }
+    private var didDrag: () -> Void = {}
     private var isMoving = false
     /// A row's order from settings, left to right, still to be applied.
     private var wantedOrder: [String] = []
@@ -42,6 +45,7 @@ final class ItemPlacer {
         guard AXIsProcessTrusted(), strayItem() != nil || orderMove() != nil else { return clear() }
         guard !CommandDrag.userIsBusy else { return schedule(after: 1) }
         isMoving = true
+        didDrag = willDrag()
         if strayItem() != nil { bar()?.suspendCollapse() }
         // Give expanded items a moment to report their positions.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.moveNext() }
@@ -96,6 +100,7 @@ final class ItemPlacer {
     private func finish() {
         bar()?.resumeCollapse()
         isMoving = false
+        didDrag()
         // Interrupted by the user: try again later.
         if strayItem() != nil || orderMove() != nil { schedule(after: 1) } else { clear() }
     }
