@@ -20,7 +20,7 @@ final class ItemPlacer {
     /// Called before the first drag; the returned closure runs after the last one.
     var willDrag: () -> () -> Void = { {} }
     private var didDrag: () -> Void = {}
-    private var isMoving = false
+    private(set) var isMoving = false
     /// A row's order from settings, left to right, still to be applied.
     private var wantedOrder: [String] = []
     private var movedApp: String?
@@ -55,9 +55,16 @@ final class ItemPlacer {
         guard !CommandDrag.userIsBusy else { return schedule(after: 1) }
         isMoving = true
         didDrag = willDrag()
-        let didExpand = bar()?.suspendCollapse() == true
+        let didExpand = needsExpansion() && bar()?.suspendCollapse(for: .drag) == true
         // Give expanded items time to take and report their positions.
         later(didExpand ? 0.6 : 0) { $0.moveNext() }
+    }
+
+    /// Only items left of the button can be inside the collapsed area.
+    private func needsExpansion() -> Bool {
+        guard let anchor = bar()?.buttonWindow else { return false }
+        return !strays().isEmpty
+            || wantedOrder.compactMap(items.window(for:)).contains { $0.frame.minX < anchor.frame.minX }
     }
 
     /// New items still left of the button.
@@ -124,7 +131,7 @@ final class ItemPlacer {
     }
 
     private func finish() {
-        bar()?.resumeCollapse()
+        bar()?.resumeCollapse(for: .drag)
         isMoving = false
         didDrag()
         clear()

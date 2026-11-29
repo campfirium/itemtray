@@ -15,7 +15,7 @@ struct SettingsView: View {
             Divider()
             AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
                    model: model, behavior: nil)
-            Text("Turn off icons you never need in System Settings > Menu Bar. To tuck others away, ⌘-drag them left of the dashed line, then click the arrow.")
+            Text("Turn off icons you never need in System Settings > Menu Bar. To tuck others away, hold ⌘ over the menu bar and drag them left of the dashed line.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Divider()

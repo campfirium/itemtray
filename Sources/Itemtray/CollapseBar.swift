@@ -3,6 +3,9 @@ import AppKit
 /// "┊ ›": the divider, drawn as a faint dashed line, and the button. Collapsing widens
 /// the divider so that everything left of the line is pushed off the screen.
 final class CollapseBar: NSObject {
+    /// Why the bar is expanded for a moment.
+    enum Hold { case drag, command }
+
     var openSettings: () -> Void = {}
     private static let collapsedKey = "collapsed"
     private static let mark: NSImage = {
@@ -25,6 +28,7 @@ final class CollapseBar: NSObject {
     private let chevron = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let divider = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var isCollapsed = false
+    private var holds: Set<Hold> = []
     // One item cannot be wider than half the screen, so a second one backs up the divider:
     // together they never fit, whatever room the front app's menus leave.
     private var spare: NSStatusItem?
@@ -58,20 +62,23 @@ final class CollapseBar: NSObject {
 
     /// Expands for a moment without changing the remembered state; true when it did.
     @discardableResult
-    func suspendCollapse() -> Bool {
+    func suspendCollapse(for hold: Hold) -> Bool {
+        holds.insert(hold)
         guard isCollapsed else { return false }
         isCollapsed = false
         apply()
         return true
     }
 
-    func resumeCollapse() {
-        if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
+    /// Returns to the remembered state once nothing else holds the bar expanded.
+    func resumeCollapse(for hold: Hold) {
+        holds.remove(hold)
+        if holds.isEmpty { restore() }
     }
 
     /// Restores the state of the last run, once the items have their positions.
     func restore() {
-        resumeCollapse()
+        if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
     }
 
     private func setCollapsed(_ collapsed: Bool) {

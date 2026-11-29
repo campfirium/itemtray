@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 final class TrayController: NSObject {
     private let model = TrayModel()
     private var bar: CollapseBar?
+    private let commandKey = CommandKeyWatcher()
     private let shown = AppItems(group: "shown")
     /// Hidden-row apps. Created after the divider, so they start inside the collapsed area.
     private let hidden = AppItems(group: "hidden")
@@ -24,9 +25,14 @@ final class TrayController: NSObject {
         }
         // The synthesized drag can push the settings window away; bring it back.
         placer.willDrag = { [weak self] in
-            guard self?.settings.isOpen == true else { return {} }
-            return { self?.settings.show() }
+            let wasOpen = self?.settings.isOpen == true
+            return {
+                if wasOpen { self?.settings.show() }
+                // Command may have gone down during the drag.
+                DispatchQueue.main.async { self?.commandKey.update() }
+            }
         }
+        watchCommandKey()
         // Hidden-row items are off screen while collapsed, so only shown rows are reordered.
         model.onPlaced = { [weak self] behavior, order, id in
             if behavior != .hidden { self?.placer.reorder(order, moved: id) }
@@ -35,6 +41,19 @@ final class TrayController: NSObject {
         model.onChange = { [weak self] in self?.render() }
         render()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.bar?.restore() }
+    }
+
+    /// Expands while the user is Command-dragging in the menu bar.
+    private func watchCommandKey() {
+        commandKey.isSuppressed = { [weak self] in self?.placer.isMoving == true }
+        commandKey.onChange = { [weak self] isActive in
+            if isActive {
+                self?.bar?.suspendCollapse(for: .command)
+            } else {
+                self?.bar?.resumeCollapse(for: .command)
+            }
+        }
+        commandKey.start()
     }
 
     func stop() {
