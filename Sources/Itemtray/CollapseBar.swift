@@ -27,6 +27,19 @@ final class CollapseBar: NSObject {
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
+    var buttonWindow: NSWindow? { chevron.button?.window }
+
+    /// Expands for a moment without changing the remembered state.
+    func suspendCollapse() {
+        guard isCollapsed else { return }
+        isCollapsed = false
+        apply()
+    }
+
+    func resumeCollapse() {
+        if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
+    }
+
     /// Restores the state of the last run, once the items have their positions.
     func restore() {
         if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }

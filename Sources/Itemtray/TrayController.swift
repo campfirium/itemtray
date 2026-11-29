@@ -9,6 +9,7 @@ final class TrayController: NSObject {
     private let shown = AppItems(group: "shown")
     /// Hidden-row apps. Created after the divider, so they start inside the collapsed area.
     private let hidden = AppItems(group: "hidden")
+    private lazy var placer = ItemPlacer(items: shown) { [weak self] in self?.bar }
     private lazy var settings = SettingsWindow(model: model) { [weak self] in self?.addApp() }
 
     func start() {
@@ -17,7 +18,8 @@ final class TrayController: NSObject {
             items.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
         }
         model.menuBarOrders = { [weak self] in
-            [self?.shown, self?.hidden].compactMap { $0?.visibleOrder() }
+            guard let self, !placer.isMoving else { return [] }
+            return [shown, hidden].compactMap { $0.visibleOrder() }
         }
         model.start()
         model.onChange = { [weak self] in self?.render() }
@@ -42,6 +44,7 @@ final class TrayController: NSObject {
         if bar == nil { bar = makeBar() }
         let tucked = model.config.bundleIDs(in: .hidden)
         hidden.show(apps(tucked), members: Set(tucked))
+        if !shown.appeared.isEmpty { placer.schedule() }
     }
 
     private func makeBar() -> CollapseBar {
