@@ -20,7 +20,7 @@ final class ItemPlacer {
     /// Called before the first drag; the returned closure runs after the last one.
     var willDrag: () -> () -> Void = { {} }
     private var didDrag: () -> Void = {}
-    private var isMoving = false
+    private(set) var isMoving = false
     /// A row's order from settings, left to right, still to be applied.
     private var wantedOrder: [String] = []
     private var movedApp: String?

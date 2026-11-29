@@ -5,7 +5,8 @@ final class SettingsWindow {
     private let model: TrayModel
     private let addApp: () -> Void
     private var window: NSWindow?
-    var onVisibilityChange: (Bool) -> Void = { _ in }
+    /// True when the window comes to the front, false when it closes or the user leaves the app.
+    var onFrontChange: (Bool) -> Void = { _ in }
 
     init(model: TrayModel, addApp: @escaping () -> Void) {
         self.model = model
@@ -20,7 +21,7 @@ final class SettingsWindow {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
-        onVisibilityChange(true)
+        onFrontChange(true)
     }
 
     private func makeWindow() -> NSWindow {
@@ -33,9 +34,16 @@ final class SettingsWindow {
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.center()
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification, object: window, queue: .main
-        ) { [weak self] _ in self?.onVisibilityChange(false) }
+        observe(NSWindow.willCloseNotification, of: window, isFront: false)
+        observe(NSWindow.didBecomeKeyNotification, of: window, isFront: true)
+        // Another app coming forward covers the window without closing it.
+        observe(NSApplication.didResignActiveNotification, of: NSApp, isFront: false)
         return window
+    }
+
+    private func observe(_ name: Notification.Name, of object: Any, isFront: Bool) {
+        NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) {
+            [weak self] _ in self?.onFrontChange(isFront)
+        }
     }
 }

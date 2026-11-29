@@ -43,7 +43,11 @@ final class TrayController: NSObject {
 
     func showSettings() {
         model.adoptMenuBarOrder()
-        settings.onVisibilityChange = { [weak self] in self?.bar?.holdOpen($0) }
+        settings.onFrontChange = { [weak self] isFront in
+            // A synthesized drag can take the focus for a moment; collapsing then would break it.
+            guard let self, isFront || !placer.isMoving || !settings.isOpen else { return }
+            bar?.holdOpen(isFront)
+        }
         settings.show()
     }
 

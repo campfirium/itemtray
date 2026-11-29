@@ -70,7 +70,7 @@ final class CollapseBar: NSObject {
         if !isHeldOpen, UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
     }
 
-    /// Stays expanded while settings are open, so everything can be seen and arranged.
+    /// Stays expanded while settings are in front, so everything can be seen and arranged.
     func holdOpen(_ hold: Bool) {
         isHeldOpen = hold
         if hold { suspendCollapse() } else { resumeCollapse() }
