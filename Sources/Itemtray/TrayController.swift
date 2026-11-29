@@ -11,8 +11,9 @@ final class TrayController: NSObject {
     private var badges: [String: String]?
 
     func start() {
-        // macOS puts each new status item to the left, so create in reverse to read in list order.
-        list.bundleIDs.reversed().forEach(show)
+        // macOS puts each new status item to the left. Creating in the order apps were added
+        // gives the same row after a relaunch as when they were added, newest leftmost.
+        list.bundleIDs.forEach(show)
         updatePlaceholder()
         poller.onChange = { [weak self] in self?.apply($0) }
         poller.start()
