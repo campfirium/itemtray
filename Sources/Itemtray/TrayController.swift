@@ -10,12 +10,13 @@ final class TrayController: NSObject {
     /// Hidden-row apps. Created after the divider, so they start inside the collapsed area.
     private let hidden = AppItems(group: "hidden")
     private lazy var placer = ItemPlacer(items: shown) { [weak self] in self?.bar }
+    private lazy var actions = AppActions(model: model) { [weak self] in self?.showSettings() }
     private lazy var settings = SettingsWindow(model: model) { [weak self] in self?.addApp() }
 
     func start() {
         for items in [shown, hidden] {
-            items.onClick = { [weak self] in self?.activate($0) }
-            items.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
+            items.onClick = { [weak self] in self?.actions.click($0) }
+            items.menu = { [weak self] in self?.actions.menu(for: $0) ?? NSMenu() }
         }
         model.menuBarOrders = { [weak self] in
             guard let self, !placer.isBusy else { return [] }
@@ -47,7 +48,7 @@ final class TrayController: NSObject {
     }
 
     private func render() {
-        let order = model.config.menuBarOrder(running: Set(model.running), badged: model.badgedIDs)
+        let order = model.config.menuBarOrder(running: model.runningKeys, badged: model.badgedIDs)
         let rows: [Behavior] = [.whenBadged, .whenRunning, .always]
         shown.show(apps(order), members: Set(rows.flatMap { model.config.bundleIDs(in: $0) }))
         // Creation order decides the first placement: shown apps, chevron and divider, hidden.
@@ -64,55 +65,7 @@ final class TrayController: NSObject {
     }
 
     private func apps(_ bundleIDs: [String]) -> [(app: AppInfo, badge: String?)] {
-        bundleIDs.compactMap { id in AppInfo(bundleID: id).map { ($0, model.badge(for: $0)) } }
-    }
-
-    private func activate(_ bundleID: String) {
-        guard let app = AppInfo(bundleID: bundleID) else { return }
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
-        let frontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleID
-        switch ClickAction.resolve(isRunning: running != nil, isFrontmost: frontmost) {
-        case .hide:
-            running?.hide()
-        case .open:
-            NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
-        }
-    }
-
-    /// An app item's menu: quit or open the app, and the way to the settings.
-    private func menu(for bundleID: String) -> NSMenu {
-        let menu = NSMenu()
-        // Like the Dock, offer no way to quit Finder.
-        if let app = AppInfo(bundleID: bundleID), bundleID != "com.apple.finder" {
-            let isRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
-            let title = "\(isRunning ? "Quit" : "Open") \(app.name)"
-            let action = isRunning ? #selector(quitApp(_:)) : #selector(openApp(_:))
-            add(title, action, to: menu).representedObject = bundleID
-            menu.addItem(.separator())
-        }
-        add("Settings…", #selector(openSettings), to: menu)
-        return menu
-    }
-
-    @discardableResult
-    private func add(_ title: String, _ action: Selector, to menu: NSMenu) -> NSMenuItem {
-        let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
-        entry.target = self
-        return entry
-    }
-
-    @objc private func openSettings() {
-        showSettings()
-    }
-
-    @objc private func quitApp(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        NSRunningApplication.runningApplications(withBundleIdentifier: id).forEach { $0.terminate() }
-    }
-
-    @objc private func openApp(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String, let app = AppInfo(bundleID: id) else { return }
-        NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
+        bundleIDs.compactMap { id in AppInfo(bundleID: id).map { ($0, model.badge(for: id)) } }
     }
 
     private func addApp() {
@@ -123,7 +76,8 @@ final class TrayController: NSObject {
         NSApp.activate()
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
-            guard let id = Bundle(url: url)?.bundleIdentifier, !model.config.contains(id) else { continue }
+            let id = AppKey.of(url)
+            guard !model.config.contains(id) else { continue }
             model.place(id, in: .always)
         }
     }

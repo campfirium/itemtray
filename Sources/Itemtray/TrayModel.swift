@@ -17,6 +17,7 @@ final class TrayModel: ObservableObject {
     private let store = TrayConfigStore(defaults: .standard)
     private let poller = BadgePoller()
     private let runningApps = RunningApps()
+    private let launches = LauncherTracker()
 
     init() {
         config = store.load()
@@ -27,20 +28,34 @@ final class TrayModel: ObservableObject {
             guard let self else { return }
             self.update { self.running = self.runningApps.bundleIDs }
         }
+        launches.config = { [weak self] in self?.config ?? TrayConfig() }
+        launches.onFound = { [weak self] target, launcher in self?.track(target, for: launcher) }
+        runningApps.onLaunch = { [weak self] in self?.launches.launched($0) }
         runningApps.start()
         poller.onChange = { [weak self] badges in self?.update { self?.badges = badges } }
         poller.start()
         onChange()
     }
 
-    func badge(for app: AppInfo) -> String? {
+    private func badge(for app: AppInfo) -> String? {
         badges?[app.path]
     }
 
+    /// A launcher's badge is the one of the program it starts.
+    func badge(for key: String) -> String? {
+        AppInfo(bundleID: config.target(of: key) ?? key).flatMap(badge)
+    }
+
+    var runningKeys: Set<String> {
+        config.running(Set(running))
+    }
+
     var badgedIDs: Set<String> {
-        Set(config.entries.map(\.bundleID).filter { id in
-            AppInfo(bundleID: id).flatMap(badge) != nil
-        })
+        Set(config.entries.map(\.bundleID).filter { badge(for: $0) != nil })
+    }
+
+    func track(_ target: String?, for key: String) {
+        update { config.track(target, for: key) }
     }
 
     func place(_ bundleID: String, in behavior: Behavior, before target: String? = nil) {

@@ -10,7 +10,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Behavior.allCases, id: \.self) { behavior in
                 AppRow(title: behavior.title, bundleIDs: model.config.bundleIDs(in: behavior),
-                       model: model, behavior: behavior, running: Set(model.running))
+                       model: model, behavior: behavior, running: model.runningKeys)
             }
             Divider()
             AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
@@ -41,6 +41,7 @@ struct SettingsView: View {
 
     private func isAvailable(_ id: String) -> Bool {
         !model.config.contains(id) && id != Bundle.main.bundleIdentifier
+            && !model.config.entries.contains { $0.target == id }
     }
 }
 

@@ -9,12 +9,16 @@ public enum Behavior: String, Codable, CaseIterable {
 }
 
 public struct TrayEntry: Codable, Equatable {
+    /// The bundle identifier, or the path of an app that has none.
     public let bundleID: String
     public var behavior: Behavior
+    /// For a launcher, the program it was seen to start.
+    public var target: String?
 
-    public init(bundleID: String, behavior: Behavior) {
+    public init(bundleID: String, behavior: Behavior, target: String? = nil) {
         self.bundleID = bundleID
         self.behavior = behavior
+        self.target = target
     }
 }
 
@@ -37,10 +41,24 @@ public struct TrayConfig: Equatable {
     /// Adds or moves an app into a row, before `target` or at the end of the row.
     public mutating func place(_ bundleID: String, in behavior: Behavior, before target: String? = nil) {
         guard bundleID != target else { return }
+        let entry = TrayEntry(bundleID: bundleID, behavior: behavior, target: self.target(of: bundleID))
         remove(bundleID)
-        let entry = TrayEntry(bundleID: bundleID, behavior: behavior)
         let index = entries.firstIndex { $0.bundleID == target && $0.behavior == behavior }
         entries.insert(entry, at: index ?? entries.endIndex)
+    }
+
+    public func target(of bundleID: String) -> String? {
+        entries.first { $0.bundleID == bundleID }?.target
+    }
+
+    public mutating func track(_ target: String?, for bundleID: String) {
+        guard let index = entries.firstIndex(where: { $0.bundleID == bundleID }) else { return }
+        entries[index].target = target
+    }
+
+    /// The running apps, plus the launchers whose program is running.
+    public func running(_ running: Set<String>) -> Set<String> {
+        running.union(entries.filter { $0.target.map(running.contains) == true }.map(\.bundleID))
     }
 
     public mutating func remove(_ bundleID: String) {
