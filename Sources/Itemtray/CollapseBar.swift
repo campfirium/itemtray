@@ -1,6 +1,6 @@
 import AppKit
 
-/// The chevron and the divider left of it. Collapsing widens the divider so that
+/// The button and an unmarked divider left of it. Collapsing widens the divider so that
 /// everything further left is pushed off the screen.
 final class CollapseBar: NSObject {
     var menu: () -> NSMenu = { NSMenu() }
@@ -15,6 +15,7 @@ final class CollapseBar: NSObject {
         super.init()
         chevron.autosaveName = "itemtray"
         chevron.isVisible = true
+        chevron.button?.imagePosition = .imageRight
         chevron.button?.target = self
         chevron.button?.action = #selector(clicked)
         chevron.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -47,8 +48,9 @@ final class CollapseBar: NSObject {
         // Measured on macOS 27: the item is 16 pt wider than requested, and one wider
         // than half the screen disappears without hiding anything.
         let narrowest = NSScreen.screens.map(\.frame.width).min() ?? 1440
-        divider.length = isCollapsed ? (narrowest / 2).rounded(.down) - 16 : NSStatusItem.variableLength
-        divider.button?.title = isCollapsed ? "" : "｜"
+        // Length 0 keeps the divider's place and takes only the system's item spacing.
+        divider.length = isCollapsed ? (narrowest / 2).rounded(.down) - 16 : 0
+        chevron.button?.title = isCollapsed ? "" : "Hide"
         chevron.button?.image = NSImage(systemSymbolName: isCollapsed ? "chevron.left" : "chevron.right",
                                         accessibilityDescription: "Itemtray")
     }
