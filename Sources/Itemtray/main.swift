@@ -8,6 +8,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = AXIsProcessTrustedWithOptions(prompt)
         tray.start()
     }
+
+    /// Opening the app again is another way into settings.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        tray.showSettings()
+        return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        tray.stop()
+    }
 }
 
 let app = NSApplication.shared

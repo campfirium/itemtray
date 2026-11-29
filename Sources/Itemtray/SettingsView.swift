@@ -1,0 +1,51 @@
+import ItemtrayCore
+import SwiftUI
+
+struct SettingsView: View {
+    @ObservedObject var model: TrayModel
+    let addApp: () -> Void
+    @ObservedObject var loginItem: LoginItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Behavior.allCases, id: \.self) { behavior in
+                AppRow(title: behavior.title, bundleIDs: model.config.bundleIDs(in: behavior),
+                       model: model, behavior: behavior)
+            }
+            Divider()
+            AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
+                   model: model, behavior: nil)
+            Divider()
+            footer
+        }
+        .padding(16)
+        .frame(width: 520)
+    }
+
+    private var footer: some View {
+        HStack {
+            Button("Add Application…", action: addApp)
+            if model.badges == nil {
+                Text("Badges unavailable. Check Accessibility access.").foregroundStyle(.secondary)
+            }
+            Spacer()
+            Toggle("Launch at Login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.set))
+                .toggleStyle(.switch)
+        }
+    }
+
+    private func isAvailable(_ id: String) -> Bool {
+        !model.config.contains(id) && id != Bundle.main.bundleIdentifier
+    }
+}
+
+private extension Behavior {
+    var title: String {
+        switch self {
+        case .always: return "Always Show"
+        case .hidden: return "Hide"
+        case .whenRunning: return "When Running"
+        case .whenBadged: return "When Badged"
+        }
+    }
+}
