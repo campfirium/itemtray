@@ -1,0 +1,9 @@
+.lab/
+.claude/
+AGENTS.local.md
+.DS_Store
+
+# Build outputs
+.build/
+.tmp
+dist/
