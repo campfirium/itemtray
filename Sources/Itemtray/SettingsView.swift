@@ -10,18 +10,20 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Behavior.allCases, id: \.self) { behavior in
                 AppRow(title: behavior.title, bundleIDs: model.config.bundleIDs(in: behavior),
-                       model: model, behavior: behavior)
+                       model: model, behavior: behavior, running: Set(model.running))
             }
             Divider()
             AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
                    model: model, behavior: nil)
             Text("Turn off icons you never need in System Settings > Menu Bar. To tuck others away, ⌘-drag them left of the dashed line, then click the arrow.")
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Divider()
             footer
         }
         .padding(16)
         .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var footer: some View {

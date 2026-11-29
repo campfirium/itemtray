@@ -49,20 +49,24 @@ final class CollapseBar: NSObject {
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
+    var buttonWindow: NSWindow? { chevron.button?.window }
+
     private func listen(to item: NSStatusItem) {
         item.button?.target = self
         item.button?.action = #selector(clicked(_:))
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
 
-    /// Expands for a moment without changing the remembered state.
-    private func suspendCollapse() {
-        guard isCollapsed else { return }
+    /// Expands for a moment without changing the remembered state; true when it did.
+    @discardableResult
+    func suspendCollapse() -> Bool {
+        guard isCollapsed else { return false }
         isCollapsed = false
         apply()
+        return true
     }
 
-    private func resumeCollapse() {
+    func resumeCollapse() {
         if !isHeldOpen, UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
     }
 

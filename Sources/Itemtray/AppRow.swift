@@ -8,31 +8,66 @@ struct AppRow: View {
     let bundleIDs: [String]
     let model: TrayModel
     let behavior: Behavior?
+    /// Apps to mark with a dot, as the Dock does.
+    var running: Set<String> = []
+    /// What a drag is over: the row itself or its icons.
+    @State private var hovered: Set<String> = []
+    @State private var isDragOver = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Text(title).frame(width: 100, alignment: .leading)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(bundleIDs.compactMap(AppInfo.init), id: \.bundleID, content: icon)
+            // Lines are laid out by hand: the window has to know its height up front.
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    HStack(spacing: 4) { ForEach(line, id: \.bundleID, content: icon) }
+                        .frame(height: 41)
                 }
-                .frame(minHeight: 40)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
             .padding(.horizontal, 6)
+            .padding(.vertical, 2)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
             .dropDestination(for: String.self) { ids, _ in drop(ids, before: nil) }
+                isTargeted: { hover("", $0) }
+        }
+    }
+
+    /// As many 36 pt icons as fit the row's width in the 520 pt window. While a drag is
+    /// over the row there is a free place, so a full line opens the next one.
+    private var lines: [[AppInfo]] {
+        let apps = bundleIDs.compactMap(AppInfo.init)
+        let places = apps.count + (behavior != nil && isDragOver ? 1 : 0)
+        return stride(from: 0, to: max(places, 1), by: 9).map { start in
+            Array(apps.dropFirst(start).prefix(9))
+        }
+    }
+
+    private func hover(_ target: String, _ isOver: Bool) {
+        if isOver {
+            hovered.insert(target)
+            isDragOver = true
+            return
+        }
+        hovered.remove(target)
+        // Moving between icons leaves one before entering the next; do not close for that.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            if hovered.isEmpty { isDragOver = false }
         }
     }
 
     private func icon(_ app: AppInfo) -> some View {
-        Image(nsImage: app.icon(size: 32))
-            .padding(2)
+        VStack(spacing: 1) {
+            Image(nsImage: app.icon(size: 32)).padding(2)
+            Capsule().fill(.secondary).frame(width: 14, height: 3)
+                .opacity(running.contains(app.bundleID) ? 1 : 0)
+        }
             .help(app.name)
             .accessibilityLabel(app.name)
             .draggable(app.bundleID)
             .dropDestination(for: String.self) { ids, _ in drop(ids, before: app.bundleID) }
+                isTargeted: { hover(app.bundleID, $0) }
             .onTapGesture {
                 if behavior == nil { model.place(app.bundleID, in: .always) }
             }
@@ -44,6 +79,8 @@ struct AppRow: View {
     }
 
     private func drop(_ ids: [String], before target: String?) -> Bool {
+        hovered = []
+        isDragOver = false
         guard let behavior else {
             let chosen = ids.filter(model.config.contains)
             chosen.forEach(model.remove)

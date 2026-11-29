@@ -12,6 +12,8 @@ final class SettingsWindow {
         self.addApp = addApp
     }
 
+    var isOpen: Bool { window?.isVisible == true }
+
     func show() {
         let window = self.window ?? makeWindow()
         self.window = window
@@ -23,7 +25,10 @@ final class SettingsWindow {
 
     private func makeWindow() -> NSWindow {
         let view = SettingsView(model: model, addApp: addApp, loginItem: LoginItem())
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        let content = NSHostingController(rootView: view)
+        // The window follows the content as rows gain and lose lines.
+        content.sizingOptions = [.preferredContentSize]
+        let window = NSWindow(contentViewController: content)
         window.title = "Itemtray Settings"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false

@@ -9,6 +9,7 @@ final class TrayController: NSObject {
     private let shown = AppItems(group: "shown")
     /// Hidden-row apps. Created after the divider, so they start inside the collapsed area.
     private let hidden = AppItems(group: "hidden")
+    private lazy var placer = ItemPlacer(items: shown) { [weak self] in self?.bar }
     private lazy var settings = SettingsWindow(model: model) { [weak self] in self?.addApp() }
 
     func start() {
@@ -17,8 +18,17 @@ final class TrayController: NSObject {
             items.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
         }
         model.menuBarOrders = { [weak self] in
-            guard let self else { return [] }
+            guard let self, !placer.isBusy else { return [] }
             return [shown, hidden].compactMap { $0.visibleOrder() }
+        }
+        // The synthesized drag can push the settings window away; bring it back.
+        placer.willDrag = { [weak self] in
+            guard self?.settings.isOpen == true else { return {} }
+            return { self?.settings.show() }
+        }
+        // Hidden-row items are off screen while collapsed, so only shown rows are reordered.
+        model.onPlaced = { [weak self] behavior, order, id in
+            if behavior != .hidden { self?.placer.reorder(order, moved: id) }
         }
         model.start()
         model.onChange = { [weak self] in self?.render() }
@@ -44,6 +54,7 @@ final class TrayController: NSObject {
         if bar == nil { bar = makeBar() }
         let tucked = model.config.bundleIDs(in: .hidden)
         hidden.show(apps(tucked), members: Set(tucked))
+        if !shown.appeared.isEmpty { placer.schedule() }
     }
 
     private func makeBar() -> CollapseBar {
@@ -68,16 +79,18 @@ final class TrayController: NSObject {
         }
     }
 
-    /// An app item's menu.
+    /// An app item's menu: quit or open the app, and the way to the settings.
     private func menu(for bundleID: String) -> NSMenu {
         let menu = NSMenu()
-        if let app = AppInfo(bundleID: bundleID) {
-            add("Remove \(app.name)", #selector(removeApp(_:)), to: menu).representedObject = bundleID
+        // Like the Dock, offer no way to quit Finder.
+        if let app = AppInfo(bundleID: bundleID), bundleID != "com.apple.finder" {
+            let isRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+            let title = "\(isRunning ? "Quit" : "Open") \(app.name)"
+            let action = isRunning ? #selector(quitApp(_:)) : #selector(openApp(_:))
+            add(title, action, to: menu).representedObject = bundleID
+            menu.addItem(.separator())
         }
         add("Settings…", #selector(openSettings), to: menu)
-        add("Add Application…", #selector(addApp), to: menu)
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Itemtray", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
 
@@ -92,13 +105,17 @@ final class TrayController: NSObject {
         showSettings()
     }
 
-    @objc private func removeApp(_ sender: NSMenuItem) {
+    @objc private func quitApp(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
-        // Redraw after the menu, which belongs to one of the items, has closed.
-        DispatchQueue.main.async { [weak self] in self?.model.remove(id) }
+        NSRunningApplication.runningApplications(withBundleIdentifier: id).forEach { $0.terminate() }
     }
 
-    @objc private func addApp() {
+    @objc private func openApp(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let app = AppInfo(bundleID: id) else { return }
+        NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    private func addApp() {
         let panel = NSOpenPanel()
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.application]
