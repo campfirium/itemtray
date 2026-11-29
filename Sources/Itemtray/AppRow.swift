@@ -1,7 +1,8 @@
 import ItemtrayCore
 import SwiftUI
 
-/// One row of app icons. A row with a behavior accepts drops; the running row does not.
+/// One row of app icons. Dropping on a behavior row places an app there; dropping on the
+/// running row takes it out.
 struct AppRow: View {
     let title: String
     let bundleIDs: [String]
@@ -43,7 +44,11 @@ struct AppRow: View {
     }
 
     private func drop(_ ids: [String], before target: String?) -> Bool {
-        guard let behavior else { return false }
+        guard let behavior else {
+            let chosen = ids.filter(model.config.contains)
+            chosen.forEach(model.remove)
+            return !chosen.isEmpty
+        }
         ids.forEach { model.place($0, in: behavior, before: target) }
         return !ids.isEmpty
     }

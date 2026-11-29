@@ -11,8 +11,6 @@ final class TrayModel: ObservableObject {
     /// Reads the order the user arranged in the menu bar, so a change does not undo it.
     var menuBarOrders: () -> [[String]] = { [] }
     var onChange: () -> Void = {}
-    /// The user placed an app in a row; passes that row's order, left to right.
-    var onPlaced: (Behavior, [String]) -> Void = { _, _ in }
 
     private let store = TrayConfigStore(defaults: .standard)
     private let poller = BadgePoller()
@@ -46,7 +44,6 @@ final class TrayModel: ObservableObject {
     func place(_ bundleID: String, in behavior: Behavior, before target: String? = nil) {
         guard bundleID != Bundle.main.bundleIdentifier, AppInfo(bundleID: bundleID) != nil else { return }
         update { config.place(bundleID, in: behavior, before: target) }
-        onPlaced(behavior, config.bundleIDs(in: behavior))
     }
 
     func remove(_ bundleID: String) {

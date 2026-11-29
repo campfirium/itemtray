@@ -15,7 +15,7 @@ struct SettingsView: View {
             Divider()
             AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
                    model: model, behavior: nil)
-            Text("To tuck away other icons, ⌘-drag them left of the Hide button in the menu bar, then click it.")
+            Text("Turn off icons you never need in System Settings > Menu Bar. To tuck others away, ⌘-drag them left of the dashed line, then click the arrow.")
                 .foregroundStyle(.secondary)
             Divider()
             footer
@@ -33,6 +33,7 @@ struct SettingsView: View {
             Spacer()
             Toggle("Launch at Login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.set))
                 .toggleStyle(.switch)
+            Button("Quit Itemtray") { NSApp.terminate(nil) }
         }
     }
 

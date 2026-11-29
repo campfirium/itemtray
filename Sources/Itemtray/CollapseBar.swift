@@ -1,48 +1,80 @@
 import AppKit
 
-/// The button and an unmarked divider left of it. Collapsing widens the divider so that
-/// everything further left is pushed off the screen.
+/// "┊ ›": the divider, drawn as a faint dashed line, and the button. Collapsing widens
+/// the divider so that everything left of the line is pushed off the screen.
 final class CollapseBar: NSObject {
-    var menu: () -> NSMenu = { NSMenu() }
+    var openSettings: () -> Void = {}
     private static let collapsedKey = "collapsed"
+    private static let mark: NSImage = {
+        let image = NSImage(size: NSSize(width: 4, height: 16), flipped: false) { rect in
+            let line = NSBezierPath()
+            line.move(to: NSPoint(x: rect.midX, y: 1))
+            line.line(to: NSPoint(x: rect.midX, y: rect.maxY - 1))
+            line.lineWidth = 1.5
+            line.setLineDash([2.5, 3], count: 2, phase: 0)
+            NSColor.black.withAlphaComponent(0.5).setStroke()
+            line.stroke()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Itemtray boundary"
+        return image
+    }()
 
     // The chevron is created first so the divider starts to its left.
     private let chevron = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let divider = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var isCollapsed = false
+    // One item cannot be wider than half the screen, so a second one backs up the divider:
+    // together they never fit, whatever room the front app's menus leave.
+    private var spare: NSStatusItem?
+    private var isHeldOpen = false
 
     override init() {
         super.init()
         chevron.autosaveName = "itemtray"
         chevron.isVisible = true
-        chevron.button?.imagePosition = .imageRight
-        chevron.button?.target = self
-        chevron.button?.action = #selector(clicked)
-        chevron.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        listen(to: chevron)
         divider.autosaveName = "divider"
         divider.isVisible = true
+        listen(to: divider)
+        // Created after the divider, so that on first use it starts left of it.
+        let spare = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        spare.autosaveName = "spare"
+        spare.isVisible = true
+        self.spare = spare
         apply()
         NotificationCenter.default.addObserver(
             self, selector: #selector(apply),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
-    var buttonWindow: NSWindow? { chevron.button?.window }
+    private func listen(to item: NSStatusItem) {
+        item.button?.target = self
+        item.button?.action = #selector(clicked(_:))
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+    }
 
     /// Expands for a moment without changing the remembered state.
-    func suspendCollapse() {
+    private func suspendCollapse() {
         guard isCollapsed else { return }
         isCollapsed = false
         apply()
     }
 
-    func resumeCollapse() {
-        if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
+    private func resumeCollapse() {
+        if !isHeldOpen, UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
+    }
+
+    /// Stays expanded while settings are open, so everything can be seen and arranged.
+    func holdOpen(_ hold: Bool) {
+        isHeldOpen = hold
+        if hold { suspendCollapse() } else { resumeCollapse() }
     }
 
     /// Restores the state of the last run, once the items have their positions.
     func restore() {
-        if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }
+        resumeCollapse()
     }
 
     private func setCollapsed(_ collapsed: Bool) {
@@ -61,21 +93,23 @@ final class CollapseBar: NSObject {
         // Measured on macOS 27: the item is 16 pt wider than requested, and one wider
         // than half the screen disappears without hiding anything.
         let narrowest = NSScreen.screens.map(\.frame.width).min() ?? 1440
-        // Length 0 keeps the divider's place and takes only the system's item spacing.
-        divider.length = isCollapsed ? (narrowest / 2).rounded(.down) - 16 : 0
-        chevron.button?.title = isCollapsed ? "" : "Hide"
+        // Length 0 keeps the spare's place and takes only the system's item spacing.
+        let wide = (narrowest / 2).rounded(.down) - 16
+        divider.button?.image = isCollapsed ? nil : Self.mark
+        divider.length = isCollapsed ? wide : NSStatusItem.variableLength
+        spare?.length = isCollapsed ? wide : 0
         chevron.button?.image = NSImage(systemSymbolName: isCollapsed ? "chevron.left" : "chevron.right",
                                         accessibilityDescription: "Itemtray")
     }
 
-    /// Left click collapses or expands; right click opens the menu.
-    @objc private func clicked() {
+    /// Left click collapses or expands; right click opens the settings.
+    @objc private func clicked(_ button: NSStatusBarButton) {
+        // The widened line is empty space; clicking it does nothing.
+        if isCollapsed, button === divider.button { return }
         let event = NSApp.currentEvent
         guard event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true else {
             return setCollapsed(!isCollapsed)
         }
-        chevron.menu = menu()
-        chevron.button?.performClick(nil)
-        chevron.menu = nil
+        openSettings()
     }
 }

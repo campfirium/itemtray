@@ -9,8 +9,6 @@ final class AppItems: NSObject {
 
     private let group: String
     private var items: [String: NSStatusItem] = [:]
-    /// Apps whose item has appeared and has not been checked for its place yet.
-    var appeared: Set<String> = []
     /// New or newly shown items report their position only after a moment.
     private var settling: DispatchWorkItem?
 
@@ -31,21 +29,13 @@ final class AppItems: NSObject {
         var added = false
         // A new item lands left of the existing ones, so create from the right.
         for (app, badge) in apps.reversed() {
-            if items[app.bundleID]?.isVisible != true {
-                appeared.insert(app.bundleID)
-                added = true
-            }
+            if items[app.bundleID]?.isVisible != true { added = true }
             let item = items[app.bundleID] ?? makeItem(for: app)
             if !item.isVisible { item.isVisible = true }
             let title = badge.map { " \($0)" } ?? ""
             if item.button?.title != title { item.button?.title = title }
         }
-        appeared.formIntersection(wanted)
         if added { settle() }
-    }
-
-    func window(for id: String) -> NSWindow? {
-        items[id].flatMap { $0.isVisible ? $0.button?.window : nil }
     }
 
     /// The apps as they are arranged on screen now; nil when positions cannot be trusted.
@@ -70,7 +60,7 @@ final class AppItems: NSObject {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = "\(group).\(app.bundleID)"
         item.button?.identifier = NSUserInterfaceItemIdentifier(app.bundleID)
-        item.button?.image = app.icon(size: 18)
+        item.button?.image = app.icon(size: 22)
         item.button?.setAccessibilityLabel(app.name)
         item.button?.imagePosition = .imageLeft
         item.button?.target = self

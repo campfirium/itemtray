@@ -9,7 +9,6 @@ final class TrayController: NSObject {
     private let shown = AppItems(group: "shown")
     /// Hidden-row apps. Created after the divider, so they start inside the collapsed area.
     private let hidden = AppItems(group: "hidden")
-    private lazy var placer = ItemPlacer(items: shown) { [weak self] in self?.bar }
     private lazy var settings = SettingsWindow(model: model) { [weak self] in self?.addApp() }
 
     func start() {
@@ -18,17 +17,8 @@ final class TrayController: NSObject {
             items.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
         }
         model.menuBarOrders = { [weak self] in
-            guard let self, !placer.isBusy else { return [] }
+            guard let self else { return [] }
             return [shown, hidden].compactMap { $0.visibleOrder() }
-        }
-        // The synthesized drag can push the settings window away; bring it back.
-        placer.willDrag = { [weak self] in
-            guard self?.settings.isOpen == true else { return {} }
-            return { self?.settings.show() }
-        }
-        // Hidden-row items are off screen while collapsed, so only shown rows are reordered.
-        model.onPlaced = { [weak self] behavior, order in
-            if behavior != .hidden { self?.placer.reorder(order) }
         }
         model.start()
         model.onChange = { [weak self] in self?.render() }
@@ -42,6 +32,7 @@ final class TrayController: NSObject {
 
     func showSettings() {
         model.adoptMenuBarOrder()
+        settings.onVisibilityChange = { [weak self] in self?.bar?.holdOpen($0) }
         settings.show()
     }
 
@@ -53,12 +44,11 @@ final class TrayController: NSObject {
         if bar == nil { bar = makeBar() }
         let tucked = model.config.bundleIDs(in: .hidden)
         hidden.show(apps(tucked), members: Set(tucked))
-        if !shown.appeared.isEmpty { placer.schedule() }
     }
 
     private func makeBar() -> CollapseBar {
         let bar = CollapseBar()
-        bar.menu = { [weak self] in self?.menu(for: nil) ?? NSMenu() }
+        bar.openSettings = { [weak self] in self?.showSettings() }
         return bar
     }
 
@@ -78,10 +68,10 @@ final class TrayController: NSObject {
         }
     }
 
-    /// The tray item's menu, or an app item's menu when `bundleID` is given.
-    private func menu(for bundleID: String?) -> NSMenu {
+    /// An app item's menu.
+    private func menu(for bundleID: String) -> NSMenu {
         let menu = NSMenu()
-        if let bundleID, let app = AppInfo(bundleID: bundleID) {
+        if let app = AppInfo(bundleID: bundleID) {
             add("Remove \(app.name)", #selector(removeApp(_:)), to: menu).representedObject = bundleID
         }
         add("Settings…", #selector(openSettings), to: menu)
