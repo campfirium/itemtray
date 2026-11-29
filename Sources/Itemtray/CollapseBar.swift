@@ -26,13 +26,6 @@ final class CollapseBar: NSObject {
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
-    /// Distance from the right screen edge at which a new item lands right of the chevron.
-    /// Nil until the chevron has been laid out.
-    var positionRightOfChevron: Double? {
-        guard let window = chevron.button?.window, let screen = window.screen else { return nil }
-        return max(Double(screen.frame.maxX - window.frame.maxX) - 1, 0)
-    }
-
     /// Restores the state of the last run, once the items have their positions.
     func restore() {
         if UserDefaults.standard.bool(forKey: Self.collapsedKey) { setCollapsed(true) }

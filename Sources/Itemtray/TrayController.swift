@@ -6,29 +6,23 @@ import UniformTypeIdentifiers
 final class TrayController: NSObject {
     private let model = TrayModel()
     private var bar: CollapseBar?
-    /// Right of the chevron, placed there explicitly.
-    private lazy var shown = MenuBarSlots(name: "shown") { [weak self] in self?.bar?.positionRightOfChevron }
-    /// Hidden-row apps. New items land leftmost, which is inside the collapsed area.
-    private let hidden = MenuBarSlots(name: "hidden")
+    private let shown = AppItems(group: "shown")
+    /// Hidden-row apps. Created after the divider, so they start inside the collapsed area.
+    private let hidden = AppItems(group: "hidden")
     private lazy var settings = SettingsWindow(model: model) { [weak self] in self?.addApp() }
 
     func start() {
-        let bar = CollapseBar()
-        bar.menu = { [weak self] in self?.menu(for: nil) ?? NSMenu() }
-        self.bar = bar
-        for slots in [shown, hidden] {
-            slots.onClick = { [weak self] in self?.activate($0) }
-            slots.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
+        for items in [shown, hidden] {
+            items.onClick = { [weak self] in self?.activate($0) }
+            items.menu = { [weak self] in self?.menu(for: $0) ?? NSMenu() }
         }
         model.menuBarOrders = { [weak self] in
             [self?.shown, self?.hidden].compactMap { $0?.visibleOrder() }
         }
+        model.start()
         model.onChange = { [weak self] in self?.render() }
-        // The chevron needs its position before app items can be placed beside it.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            self?.model.start()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { bar.restore() }
-        }
+        render()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.bar?.restore() }
     }
 
     func stop() {
@@ -42,8 +36,18 @@ final class TrayController: NSObject {
 
     private func render() {
         let order = model.config.menuBarOrder(running: Set(model.running), badged: model.badgedIDs)
-        shown.show(apps(order))
-        hidden.show(apps(model.config.bundleIDs(in: .hidden)))
+        let rows: [Behavior] = [.whenBadged, .whenRunning, .always]
+        shown.show(apps(order), members: Set(rows.flatMap { model.config.bundleIDs(in: $0) }))
+        // Creation order decides the first placement: shown apps, chevron and divider, hidden.
+        if bar == nil { bar = makeBar() }
+        let tucked = model.config.bundleIDs(in: .hidden)
+        hidden.show(apps(tucked), members: Set(tucked))
+    }
+
+    private func makeBar() -> CollapseBar {
+        let bar = CollapseBar()
+        bar.menu = { [weak self] in self?.menu(for: nil) ?? NSMenu() }
+        return bar
     }
 
     private func apps(_ bundleIDs: [String]) -> [(app: AppInfo, badge: String?)] {
