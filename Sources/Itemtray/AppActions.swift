@@ -13,7 +13,9 @@ final class AppActions: NSObject {
 
     func click(_ key: String) {
         let running = process(for: key)
+        // A starting program may be in front before it has a window; hiding it then would be wrong.
         let frontmost = running != nil && running == NSWorkspace.shared.frontmostApplication
+            && !model.starting.keys.contains(key)
         switch ClickAction.resolve(isRunning: running != nil, isFrontmost: frontmost) {
         case .hide:
             running?.hide()

@@ -74,10 +74,12 @@ final class TrayModel: ObservableObject {
         starting.end(bundleID)
     }
 
-    /// A launcher has started once the program it tracks is running.
+    /// Waits for the window of each tracked program that is running now.
     private func endStarted() {
         for key in starting.keys {
-            if let target = config.target(of: key), !AppKey.running(target).isEmpty { starting.end(key) }
+            if let target = config.target(of: key), !AppKey.running(target).isEmpty {
+                starting.endWhenShown(key, program: target)
+            }
         }
     }
 
