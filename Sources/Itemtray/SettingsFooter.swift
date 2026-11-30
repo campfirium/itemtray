@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Preferences, updates, the repository link and Quit.
+/// Preferences, updates, the project links and Quit.
 struct SettingsFooter: View {
     @ObservedObject var loginItem: LoginItem
     // Updating is not built yet: the choice is remembered and the button does nothing.
@@ -34,8 +34,9 @@ struct SettingsFooter: View {
         }
         SectionDivider()
         row {
-            productName
-            repositoryLink.padding(.leading, 4)
+            iconLink("globe", label: "Website", to: "https://campfirium.com/itemtray")
+            iconLink("github", label: "GitHub", to: "https://github.com/Campfirium/itemtray")
+                .padding(.leading, 4)
             Spacer()
             Button { NSApp.terminate(nil) } label: { Text("Quit").padding(.horizontal, 12) }
         }
@@ -55,26 +56,16 @@ struct SettingsFooter: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
-    // Becomes a link once the product page has an address.
-    private var productName: some View {
-        let arrow = Text("↗").foregroundColor(.linkArrow)
-        return Text("Itemtray \(arrow)")
-    }
-
-    private var repositoryLink: some View {
-        Link(destination: URL(string: "https://github.com/Campfirium/itemtray")!) {
-            Image(nsImage: githubMark)
-        }
-        .foregroundStyle(.primary)
-        .help("GitHub")
-        .accessibilityLabel("GitHub")
-    }
-
-    private var githubMark: NSImage {
-        let mark = Bundle.main.image(forResource: "github") ?? NSImage()
+    private func iconLink(_ icon: String, label: String, to address: String) -> some View {
+        let mark = Bundle.main.image(forResource: icon) ?? NSImage()
         mark.size = NSSize(width: 16, height: 16)
         mark.isTemplate = true
-        return mark
+        return Link(destination: URL(string: address)!) {
+            Image(nsImage: mark)
+        }
+        .foregroundStyle(.primary)
+        .help(label)
+        .accessibilityLabel(label)
     }
 
     private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
