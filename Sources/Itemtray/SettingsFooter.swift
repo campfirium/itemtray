@@ -17,13 +17,14 @@ struct SettingsFooter: View {
                 updatesPicker
             }
             row {
-                Text("Itemtray v\(version)")
+                Text("Itemtray v\(version)").foregroundStyle(.secondary)
                 iconLink("globe", label: "Website", to: "https://campfirium.com/itemtray")
                     .padding(.leading, 4)
                 iconLink("github", label: "GitHub", to: "https://github.com/Campfirium/itemtray")
                     .padding(.leading, 4)
                 Spacer()
-                trailingButton("Check for Updates…") {}
+                Button {} label: { Text("Check for Updates…").frame(maxWidth: .infinity) }
+                    .frame(width: Self.controlWidth)
             }
             row {
                 Text("Launch at Login")
@@ -33,15 +34,9 @@ struct SettingsFooter: View {
                     .controlSize(.small)
                     .labelsHidden()
                 Spacer()
-                trailingButton("Quit") { NSApp.terminate(nil) }
+                Button { NSApp.terminate(nil) } label: { Text("Quit").padding(.horizontal, 12) }
             }
         }
-    }
-
-    /// A button of the same width as the other controls on the right.
-    private func trailingButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).frame(maxWidth: .infinity) }
-            .frame(width: Self.controlWidth)
     }
 
     private var updatesPicker: some View {
@@ -65,7 +60,7 @@ struct SettingsFooter: View {
         return Link(destination: URL(string: address)!) {
             Image(nsImage: mark)
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(.secondary)
         .help(label)
         .accessibilityLabel(label)
     }
