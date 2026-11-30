@@ -19,12 +19,13 @@ enum CommandDrag {
     }
 
     /// Drags from `start` to `end`, then puts the pointer back. Does nothing unless `start`
-    /// holds one of this app's items. Calls `completion` on main with whether it dragged.
-    static func perform(from start: CGPoint, to end: CGPoint, completion: @escaping (Bool) -> Void) {
+    /// holds an item of `owner`. Calls `completion` on main with whether it dragged.
+    static func perform(from start: CGPoint, to end: CGPoint, owner: pid_t = getpid(),
+                        completion: @escaping (Bool) -> Void) {
         let pointer = CGEvent(source: nil)?.location
         // Off the main thread: asking about our own items needs the main thread to answer.
         queue.async {
-            guard isOwnItem(at: start) else { return DispatchQueue.main.async { completion(false) } }
+            guard isItem(of: owner, at: start) else { return DispatchQueue.main.async { completion(false) } }
             post(.mouseMoved, at: start)
             post(.leftMouseDown, at: start)
             for step in 1...8 {
@@ -39,13 +40,13 @@ enum CommandDrag {
     }
 
     /// A stale position would otherwise make the drag grab somebody else's icon.
-    private static func isOwnItem(at point: CGPoint) -> Bool {
+    private static func isItem(of expected: pid_t, at point: CGPoint) -> Bool {
         var element: AXUIElement?
         var owner: pid_t = 0
         let found = AXUIElementCopyElementAtPosition(
             AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &element)
         if found == .success, let element { AXUIElementGetPid(element, &owner) }
-        return owner == getpid()
+        return owner == expected
     }
 
     /// Without a key up the system keeps reporting Command as held after the drag.

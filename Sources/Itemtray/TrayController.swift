@@ -7,12 +7,16 @@ final class TrayController: NSObject {
     private let model = TrayModel()
     private var bar: CollapseBar?
     private let commandKey = CommandKeyWatcher()
+    private let others = OtherIcons()
+    private var isCommandActive = false
     private let shown = AppItems(group: "shown")
     /// Hidden-row apps. Created after the divider, so they start inside the collapsed area.
     private let hidden = AppItems(group: "hidden")
     private lazy var placer = ItemPlacer(items: shown) { [weak self] in self?.bar }
     private lazy var actions = AppActions(model: model) { [weak self] in self?.showSettings() }
-    private lazy var settings = SettingsWindow(model: model) { [weak self] in self?.addApp() }
+    private lazy var settings = SettingsWindow(model: model, others: others) { [weak self] in
+        self?.addApp()
+    }
 
     func start() {
         for items in [shown, hidden] {
@@ -23,15 +27,11 @@ final class TrayController: NSObject {
             guard let self, !placer.isBusy else { return [] }
             return [shown, hidden].compactMap { $0.visibleOrder() }
         }
-        // The synthesized drag can push the settings window away; bring it back.
-        placer.willDrag = { [weak self] in
-            let wasOpen = self?.settings.isOpen == true
-            return {
-                if wasOpen { self?.settings.show() }
-                // Command may have gone down during the drag.
-                DispatchQueue.main.async { self?.commandKey.update() }
-            }
-        }
+        others.willDrag = { [weak self] in self?.keepSettings() ?? {} }
+        others.bar = { [weak self] in self?.bar }
+        others.canMove = { [weak self] in self?.placer.isMoving == false }
+        placer.isBlocked = { [weak self] in self?.others.isMoving == true }
+        placer.willDrag = { [weak self] in self?.keepSettings() ?? {} }
         watchCommandKey()
         // Hidden-row items are off screen while collapsed, so only shown rows are reordered.
         model.onPlaced = { [weak self] behavior, order, id in
@@ -43,14 +43,31 @@ final class TrayController: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.bar?.restore() }
     }
 
+    /// A synthesized drag can push the settings window away; the result brings it back.
+    private func keepSettings() -> () -> Void {
+        let wasOpen = settings.isOpen
+        return { [weak self] in
+            if wasOpen { self?.settings.show() }
+            // Command may have gone down during the drag.
+            DispatchQueue.main.async { self?.commandKey.update() }
+        }
+    }
+
     /// Expands while the user is Command-dragging in the menu bar.
     private func watchCommandKey() {
-        commandKey.isSuppressed = { [weak self] in self?.placer.isMoving == true }
+        commandKey.isSuppressed = { [weak self] in
+            self?.placer.isMoving == true || self?.others.isMoving == true
+        }
         commandKey.onChange = { [weak self] isActive in
+            guard let self else { return }
+            isCommandActive = isActive
             if isActive {
-                self?.bar?.suspendCollapse(for: .command)
+                bar?.suspendCollapse(for: .command)
             } else {
-                self?.bar?.resumeCollapse(for: .command)
+                // Read what the user arranged while everything is still on screen.
+                others.refresh { [weak self] in
+                    if self?.isCommandActive == false { self?.bar?.resumeCollapse(for: .command) }
+                }
             }
         }
         commandKey.start()
@@ -62,6 +79,7 @@ final class TrayController: NSObject {
 
     func showSettings() {
         model.adoptMenuBarOrder()
+        others.refresh()
         settings.show()
     }
 
@@ -80,6 +98,10 @@ final class TrayController: NSObject {
     private func makeBar() -> CollapseBar {
         let bar = CollapseBar()
         bar.openSettings = { [weak self] in self?.showSettings() }
+        // Items need a moment to come back and report their positions.
+        bar.onExpand = { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self?.others.refresh() }
+        }
         return bar
     }
 

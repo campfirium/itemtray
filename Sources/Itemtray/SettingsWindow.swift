@@ -3,11 +3,13 @@ import SwiftUI
 
 final class SettingsWindow {
     private let model: TrayModel
+    private let others: OtherIcons
     private let addApp: () -> Void
     private var window: NSWindow?
 
-    init(model: TrayModel, addApp: @escaping () -> Void) {
+    init(model: TrayModel, others: OtherIcons, addApp: @escaping () -> Void) {
         self.model = model
+        self.others = others
         self.addApp = addApp
     }
 
@@ -22,7 +24,7 @@ final class SettingsWindow {
     }
 
     private func makeWindow() -> NSWindow {
-        let view = SettingsView(model: model, addApp: addApp, loginItem: LoginItem())
+        let view = SettingsView(model: model, others: others, addApp: addApp, loginItem: LoginItem())
         let content = NSHostingController(rootView: view)
         // The window follows the content as rows gain and lose lines.
         content.sizingOptions = [.preferredContentSize]

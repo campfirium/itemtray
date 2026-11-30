@@ -10,6 +10,9 @@ struct AppRow: View {
     let behavior: Behavior?
     /// Apps to mark with a dot, as the Dock does.
     var running: Set<String> = []
+    /// Other apps' tucked icons, shown after this row's own apps.
+    var others: [OtherIcon] = []
+    var toggle: (OtherIcon) -> Void = { _ in }
     /// What a drag is over: the row itself or its icons.
     @State private var hovered: Set<String> = []
     @State private var isDragOver = false
@@ -22,6 +25,9 @@ struct AppRow: View {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     HStack(spacing: 4) { ForEach(line, id: \.bundleID, content: icon) }
                         .frame(height: 41)
+                }
+                if !others.isEmpty {
+                    OtherIconLines(icons: others, hasDivider: !bundleIDs.isEmpty, toggle: toggle)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
@@ -39,7 +45,9 @@ struct AppRow: View {
     private var lines: [[AppInfo]] {
         let apps = bundleIDs.compactMap(AppInfo.init)
         let places = apps.count + (behavior != nil && isDragOver ? 1 : 0)
-        return stride(from: 0, to: max(places, 1), by: 9).map { start in
+        // A row holding only other icons needs no empty line of its own.
+        let least = others.isEmpty ? 1 : 0
+        return stride(from: 0, to: max(places, least), by: 9).map { start in
             Array(apps.dropFirst(start).prefix(9))
         }
     }

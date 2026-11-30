@@ -4,9 +4,10 @@ import AppKit
 /// the divider so that everything left of the line is pushed off the screen.
 final class CollapseBar: NSObject {
     /// Why the bar is expanded for a moment.
-    enum Hold { case drag, command }
+    enum Hold { case drag, command, move }
 
     var openSettings: () -> Void = {}
+    var onExpand: () -> Void = {}
     private static let collapsedKey = "collapsed"
     private static let mark: NSImage = {
         let image = NSImage(size: NSSize(width: 4, height: 16), flipped: false) { rect in
@@ -53,6 +54,8 @@ final class CollapseBar: NSObject {
     }
 
     var buttonWindow: NSWindow? { chevron.button?.window }
+    var dividerWindow: NSWindow? { divider.button?.window }
+    var isExpanded: Bool { !isCollapsed }
 
     private func listen(to item: NSStatusItem) {
         item.button?.target = self
@@ -67,6 +70,7 @@ final class CollapseBar: NSObject {
         guard isCollapsed else { return false }
         isCollapsed = false
         apply()
+        onExpand()
         return true
     }
 
@@ -86,6 +90,7 @@ final class CollapseBar: NSObject {
         isCollapsed = collapsed && chevronIsRightOfDivider
         UserDefaults.standard.set(isCollapsed, forKey: Self.collapsedKey)
         apply()
+        if !isCollapsed { onExpand() }
     }
 
     private var chevronIsRightOfDivider: Bool {

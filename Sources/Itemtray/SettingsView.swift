@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var model: TrayModel
+    @ObservedObject var others: OtherIcons
     let addApp: () -> Void
     @ObservedObject var loginItem: LoginItem
 
@@ -10,11 +11,14 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Behavior.allCases, id: \.self) { behavior in
                 AppRow(title: behavior.title, bundleIDs: model.config.bundleIDs(in: behavior),
-                       model: model, behavior: behavior, running: model.runningKeys)
+                       model: model, behavior: behavior, running: model.runningKeys,
+                       others: behavior == .hidden ? others.icons.filter(\.isTucked) : [],
+                       toggle: others.toggle)
             }
             Divider()
             AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
                    model: model, behavior: nil)
+            OtherIconsRow(others: others)
             Text("Turn off icons you never need in System Settings > Menu Bar. To tuck others away, hold ⌘ over the menu bar and drag them left of the dashed line.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

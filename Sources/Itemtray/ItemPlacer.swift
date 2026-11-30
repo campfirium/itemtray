@@ -19,6 +19,8 @@ final class ItemPlacer {
     private var scheduled: DispatchWorkItem?
     /// Called before the first drag; the returned closure runs after the last one.
     var willDrag: () -> () -> Void = { {} }
+    /// True while something else is dragging.
+    var isBlocked: () -> Bool = { false }
     private var didDrag: () -> Void = {}
     private(set) var isMoving = false
     /// A row's order from settings, left to right, still to be applied.
@@ -52,7 +54,7 @@ final class ItemPlacer {
     private func run() {
         guard !isMoving, !items.appeared.isEmpty || !wantedOrder.isEmpty else { return }
         guard AXIsProcessTrusted(), !strays().isEmpty || orderMove() != nil else { return clear() }
-        guard !CommandDrag.userIsBusy else { return schedule(after: 1) }
+        guard !CommandDrag.userIsBusy, !isBlocked() else { return schedule(after: 1) }
         isMoving = true
         didDrag = willDrag()
         let didExpand = needsExpansion() && bar()?.suspendCollapse(for: .drag) == true
