@@ -18,7 +18,9 @@ final class SettingsWindow {
     func show() {
         let window = self.window ?? makeWindow()
         self.window = window
-        NSApp.activate()
+        // The cooperative activate() is refused for a click on a status item, which leaves
+        // the window under the app in front.
+        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
     }
@@ -32,6 +34,8 @@ final class SettingsWindow {
         window.title = "Itemtray Settings"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
+        // Take the content's size first, so that centering uses the real height.
+        window.setContentSize(content.view.fittingSize)
         window.center()
         return window
     }

@@ -3,9 +3,9 @@ import Foundation
 /// When an app's icon is in the menu bar. Case order is the row order in settings.
 public enum Behavior: String, Codable, CaseIterable {
     case always
-    case hidden
     case whenRunning
     case whenBadged
+    case hidden
 }
 
 public struct TrayEntry: Codable, Equatable {

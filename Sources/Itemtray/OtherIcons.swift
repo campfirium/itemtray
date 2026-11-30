@@ -10,7 +10,7 @@ struct OtherIcon: Codable, Equatable {
         let path = key == "timemachine" ? "/System/Applications/Time Machine.app"
             : NSWorkspace.shared.urlForApplication(withBundleIdentifier: key)?.path ?? ""
         let image = NSWorkspace.shared.icon(forFile: path)
-        image.size = NSSize(width: 32, height: 32)
+        image.size = NSSize(width: 36, height: 36)
         return image
     }
 }

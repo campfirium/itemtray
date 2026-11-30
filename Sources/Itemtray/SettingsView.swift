@@ -8,39 +8,41 @@ struct SettingsView: View {
     @ObservedObject var loginItem: LoginItem
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(Behavior.allCases, id: \.self) { behavior in
-                AppRow(title: behavior.title, bundleIDs: model.config.bundleIDs(in: behavior),
-                       model: model, behavior: behavior, running: model.runningKeys,
-                       others: behavior == .hidden ? others.icons.filter(\.isTucked) : [],
-                       toggle: others.toggle)
-            }
-            Divider()
-            AppRow(title: "Running Now", bundleIDs: model.running.filter(isAvailable),
-                   model: model, behavior: nil)
-            OtherIconsRow(others: others)
-            Text("Turn off icons you never need in System Settings > Menu Bar. To tuck others away, hold ⌘ over the menu bar and drag them left of the dashed line.")
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Divider()
-            footer
+        VStack(alignment: .leading, spacing: 8) {
+            menuBarRows
+            SectionDivider()
+            availableRows
+            SectionDivider()
+            SettingsFooter(loginItem: loginItem)
+            SectionDivider()
+            CampfiriumPromo()
         }
-        .padding(16)
-        .frame(width: 520)
+        .padding(20)
+        .frame(width: 540)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var footer: some View {
-        HStack {
-            Button("Add Application…", action: addApp)
-            if model.badges == nil {
+    @ViewBuilder private var menuBarRows: some View {
+        Text("Your Menu Bar").font(.system(size: 15, weight: .bold))
+        Text("Drag icons to choose when they appear in your menu bar.")
+            .foregroundStyle(.secondary)
+            .padding(.bottom, 4)
+        ForEach(Behavior.allCases, id: \.self) { behavior in
+            AppRow(title: behavior.title, bundleIDs: model.config.bundleIDs(in: behavior),
+                   model: model, behavior: behavior, running: model.runningKeys,
+                   others: behavior == .hidden ? others.icons.filter(\.isTucked) : [],
+                   toggle: others.toggle, addApp: behavior == .always ? addApp : nil)
+            if behavior == .whenBadged, model.badges == nil {
                 Text("Badges unavailable. Check Accessibility access.").foregroundStyle(.secondary)
             }
-            Spacer()
-            Toggle("Launch at Login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.set))
-                .toggleStyle(.switch)
-            Button("Quit Itemtray") { NSApp.terminate(nil) }
         }
+    }
+
+    @ViewBuilder private var availableRows: some View {
+        Text("Available Icons").font(.system(size: 15, weight: .bold))
+        AppRow(title: "Running Apps", bundleIDs: model.running.filter(isAvailable),
+               model: model, behavior: nil)
+        OtherIconsRow(others: others)
     }
 
     private func isAvailable(_ id: String) -> Bool {
@@ -49,13 +51,20 @@ struct SettingsView: View {
     }
 }
 
+/// The line between two parts of the settings window.
+struct SectionDivider: View {
+    var body: some View {
+        Divider().padding(.vertical, 10)
+    }
+}
+
 private extension Behavior {
     var title: String {
         switch self {
         case .always: return "Always Show"
-        case .hidden: return "Hide"
         case .whenRunning: return "When Running"
-        case .whenBadged: return "When Badged"
+        case .whenBadged: return "With Badge"
+        case .hidden: return "Hidden"
         }
     }
 }
