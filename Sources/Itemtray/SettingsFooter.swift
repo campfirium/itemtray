@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The app's version and links, updates, launching at login and Quit.
+/// Updates, the app's version and links, launching at login and Quit.
 struct SettingsFooter: View {
     @ObservedObject var loginItem: LoginItem
     // Updating is not built yet: the choice is remembered and the button does nothing.
@@ -12,6 +12,11 @@ struct SettingsFooter: View {
     var body: some View {
         VStack(spacing: 4) {
             row {
+                Text("Automatic Updates")
+                Spacer()
+                updatesPicker
+            }
+            row {
                 Text("Itemtray v\(version)")
                 iconLink("globe", label: "Website", to: "https://campfirium.com/itemtray")
                     .padding(.leading, 4)
@@ -19,11 +24,6 @@ struct SettingsFooter: View {
                     .padding(.leading, 4)
                 Spacer()
                 trailingButton("Check for Updates…") {}
-            }
-            row {
-                Text("Automatic Updates")
-                Spacer()
-                updatesPicker
             }
             row {
                 Text("Launch at Login")
