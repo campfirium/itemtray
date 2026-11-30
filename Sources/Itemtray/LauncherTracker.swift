@@ -8,7 +8,24 @@ final class LauncherTracker {
     var onFound: (_ target: String, _ launcher: String) -> Void = { _, _ in }
     private var waiting: Set<String> = []
 
+    /// A tracked program may have moved while Itemtray was not running.
+    func followRunning() {
+        NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.forEach(followMoved)
+    }
+
+    /// Takes over the new path of a tracked program whose old one is not running.
+    private func followMoved(_ app: NSRunningApplication) {
+        guard let key = candidate(app) else { return }
+        let config = config()
+        for entry in config.entries {
+            guard let target = config.target(of: entry.bundleID), Launcher.isMoved(target: target, to: key),
+                  AppKey.running(target).isEmpty else { continue }
+            return found(key, for: entry.bundleID)
+        }
+    }
+
     func launched(_ app: NSRunningApplication) {
+        if app.activationPolicy == .regular { followMoved(app) }
         guard let key = AppKey.of(app) else { return }
         let config = config()
         if Launcher.isLauncher(key: key), config.contains(key) {

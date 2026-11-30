@@ -35,6 +35,7 @@ final class TrayModel: ObservableObject {
         launches.onFound = { [weak self] target, launcher in self?.track(target, for: launcher) }
         runningApps.onLaunch = { [weak self] in self?.launches.launched($0) }
         runningApps.start()
+        launches.followRunning()
         poller.onChange = { [weak self] badges in self?.update { self?.badges = badges } }
         poller.start()
         onChange()

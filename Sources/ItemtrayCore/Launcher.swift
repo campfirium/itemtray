@@ -11,6 +11,14 @@ public enum Launcher {
         !hasIdentifier || isSimilar(name, launcherName)
     }
 
+    /// Whether a program is the tracked one built somewhere else: a bare executable of the
+    /// same file name at another path.
+    public static func isMoved(target: String, to key: String) -> Bool {
+        let file = { (path: String) in path.split(separator: "/").last }
+        return key.hasPrefix("/") && target.hasPrefix("/") && !isLauncher(key: key)
+            && key != target && file(key) == file(target)
+    }
+
     public static func isSimilar(_ name: String, _ launcherName: String) -> Bool {
         let plain = { (text: String) in text.lowercased().filter { $0.isLetter || $0.isNumber } }
         let (one, other) = (plain(name), plain(launcherName))
