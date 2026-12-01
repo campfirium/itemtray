@@ -5,8 +5,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(prompt)
+        let isTrusted = AXIsProcessTrustedWithOptions(prompt)
         tray.start()
+        // The system prompt is easy to dismiss, so settings keeps saying what is missing.
+        if !isTrusted { tray.showSettings() }
     }
 
     /// Opening the app again is another way into settings.

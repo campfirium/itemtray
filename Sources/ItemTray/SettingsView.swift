@@ -9,6 +9,10 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if model.needsAccess {
+                AccessNotice()
+                SectionDivider()
+            }
             menuBarRows
             SectionDivider()
             availableRows
@@ -32,9 +36,6 @@ struct SettingsView: View {
                    model: model, behavior: behavior, running: model.runningKeys,
                    others: behavior == .hidden ? others.icons.filter(\.isTucked) : [],
                    toggle: others.toggle, addApp: behavior == .always ? addApp : nil)
-            if behavior == .whenBadged, model.badges == nil {
-                Text("Badges unavailable. Check Accessibility access.").foregroundStyle(.secondary)
-            }
         }
     }
 

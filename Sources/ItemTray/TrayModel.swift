@@ -41,6 +41,11 @@ final class TrayModel: ObservableObject {
         onChange()
     }
 
+    /// Read again whenever the badges change, which they do once access is granted or revoked.
+    var needsAccess: Bool {
+        badges == nil && !AXIsProcessTrusted()
+    }
+
     private func badge(for app: AppInfo) -> String? {
         badges?[app.path]
     }
