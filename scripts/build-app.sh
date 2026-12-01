@@ -1,11 +1,13 @@
 #!/bin/sh
 # Build, test and package ItemTray.app.
 # BUILD_DIR: build output (default .build). SIGN_IDENTITY: codesign identity (default ad hoc).
-# SPARKLE_FEED_URL, SPARKLE_PUBLIC_KEY: set both to build an app that updates itself.
+# SPARKLE_PUBLIC_KEY: set to build an app that updates itself.
+# SPARKLE_FEED_URL: update feed (default the appcast attached to the latest GitHub release).
 # Extra arguments go to every swift command.
 set -eu
 cd "$(dirname "$0")/.."
 build=${BUILD_DIR:-.build}
+feed=${SPARKLE_FEED_URL:-https://github.com/campfirium/itemtray/releases/latest/download/appcast.xml}
 swift test --scratch-path "$build" "$@"
 swift build -c release --scratch-path "$build" "$@"
 app="$build/ItemTray.app"
@@ -17,8 +19,8 @@ bin=$(swift build -c release --scratch-path "$build" "$@" --show-bin-path)
 cp "$bin/ItemTray" "$app/Contents/MacOS/"
 mkdir -p "$app/Contents/Frameworks"
 ditto "$bin/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
-if [ -n "${SPARKLE_FEED_URL:-}" ] && [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
-    plutil -insert SUFeedURL -string "$SPARKLE_FEED_URL" "$app/Contents/Info.plist"
+if [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
+    plutil -insert SUFeedURL -string "$feed" "$app/Contents/Info.plist"
     plutil -insert SUPublicEDKey -string "$SPARKLE_PUBLIC_KEY" "$app/Contents/Info.plist"
 fi
 sign() {
