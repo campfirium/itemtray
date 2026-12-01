@@ -1,11 +1,11 @@
 import AppKit
+import ItemTrayCore
 import SwiftUI
 
 /// Updates, the app's version and links, launching at login and Quit.
 struct SettingsFooter: View {
     @ObservedObject var loginItem: LoginItem
-    // Updating is not built yet: the choice is remembered and the button does nothing.
-    @AppStorage("automaticUpdates") private var automaticUpdates = "checkOnly"
+    @ObservedObject private var updater = Updater.shared
 
     private static let controlWidth: CGFloat = 150
 
@@ -23,8 +23,9 @@ struct SettingsFooter: View {
                 iconLink("github", label: "GitHub", to: "https://github.com/Campfirium/itemtray")
                     .padding(.leading, 4)
                 Spacer()
-                Button {} label: { Text("Check for Updates…").frame(maxWidth: .infinity) }
+                Button(action: updater.check) { Text("Check for Updates…").frame(maxWidth: .infinity) }
                     .frame(width: Self.controlWidth)
+                    .disabled(!updater.isAvailable)
             }
             row {
                 Text("Launch at Login")
@@ -40,13 +41,15 @@ struct SettingsFooter: View {
     }
 
     private var updatesPicker: some View {
-        Picker("Automatic Updates", selection: $automaticUpdates) {
-            Text("Off").tag("off")
-            Text("Check Only").tag("checkOnly")
-            Text("Check and Install").tag("checkAndInstall")
+        Picker("Automatic Updates",
+               selection: Binding(get: { updater.choice }, set: { updater.choice = $0 })) {
+            Text("Off").tag(UpdateChoice.off)
+            Text("Check Only").tag(UpdateChoice.checkOnly)
+            Text("Check and Install").tag(UpdateChoice.checkAndInstall)
         }
         .labelsHidden()
         .frame(width: Self.controlWidth)
+        .disabled(!updater.isAvailable)
     }
 
     private var version: String {

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         let isTrusted = AXIsProcessTrustedWithOptions(prompt)
         tray.start()
+        Updater.shared.start()
         // The system prompt is easy to dismiss, so settings keeps saying what is missing.
         if !isTrusted { tray.showSettings() }
     }
