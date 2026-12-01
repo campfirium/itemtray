@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 
 /// Launchers that were opened and whose program has no window yet. Each one is given up
 /// after a while, since a failed start cannot be told apart from a slow one.

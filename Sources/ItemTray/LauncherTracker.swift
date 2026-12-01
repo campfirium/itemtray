@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 
 /// Learns what a launcher starts: after the launcher itself launches, the first program
 /// that can be its own is taken. Waits as long as needed, since a launcher may build first.
@@ -8,7 +8,7 @@ final class LauncherTracker {
     var onFound: (_ target: String, _ launcher: String) -> Void = { _, _ in }
     private var waiting: Set<String> = []
 
-    /// A tracked program may have moved while Itemtray was not running.
+    /// A tracked program may have moved while ItemTray was not running.
     func followRunning() {
         NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.forEach(followMoved)
     }
@@ -47,7 +47,7 @@ final class LauncherTracker {
         if let match { found(target, for: match) }
     }
 
-    /// Apps already in a row, and Itemtray itself, are not what a launcher starts.
+    /// Apps already in a row, and ItemTray itself, are not what a launcher starts.
     private func candidate(_ app: NSRunningApplication) -> String? {
         guard app != NSRunningApplication.current, let key = AppKey.of(app), !config().contains(key)
         else { return nil }

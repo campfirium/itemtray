@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 import UniformTypeIdentifiers
 
 /// Owns the menu bar items and the settings window.

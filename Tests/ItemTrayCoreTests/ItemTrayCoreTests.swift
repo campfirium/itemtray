@@ -1,7 +1,7 @@
 import XCTest
-@testable import ItemtrayCore
+@testable import ItemTrayCore
 
-final class ItemtrayCoreTests: XCTestCase {
+final class ItemTrayCoreTests: XCTestCase {
     func testClickHidesOnlyTheFrontmostApp() {
         XCTAssertEqual(ClickAction.resolve(isRunning: false, isFrontmost: false), .open)
         XCTAssertEqual(ClickAction.resolve(isRunning: true, isFrontmost: false), .open)

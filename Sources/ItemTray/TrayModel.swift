@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 
 /// The state behind the menu bar and the settings window.
 final class TrayModel: ObservableObject {

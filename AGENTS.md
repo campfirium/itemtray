@@ -4,7 +4,7 @@ Read any same-directory `AGENTS.local.md` alongside this file; it contains priva
 
 ## Project
 
-- Itemtray is a native macOS menu bar app (Swift, AppKit; SwiftUI where it fits) that shows chosen apps and their Dock badges as status items.
+- ItemTray is a native macOS menu bar app (Swift, AppKit; SwiftUI where it fits) that shows chosen apps and their Dock badges as status items.
 - Bundle identifier: `com.campfirium.itemtray`. Do not change it: permissions and settings are keyed to it.
 - The implementation is independent. Do not copy source, assets, or other protected expression from similar tools.
 

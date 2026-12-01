@@ -1,5 +1,5 @@
 import XCTest
-@testable import ItemtrayCore
+@testable import ItemTrayCore
 
 final class TrayConfigTests: XCTestCase {
     private func config(_ pairs: [(String, Behavior)]) -> TrayConfig {

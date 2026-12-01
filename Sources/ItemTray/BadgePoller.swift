@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 
 /// Reads Dock badges once a second off the main thread and reports changes only.
 /// Pauses while the screens sleep or another user session is active.

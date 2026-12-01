@@ -1,5 +1,5 @@
 import XCTest
-@testable import ItemtrayCore
+@testable import ItemTrayCore
 
 final class LauncherTests: XCTestCase {
     func testOnlyAppsWithoutIdentifierAreLaunchers() {

@@ -1,6 +1,6 @@
 import AppKit
 import ApplicationServices
-import ItemtrayCore
+import ItemTrayCore
 
 /// Reads application entries and their badges from the Dock through the Accessibility API.
 enum DockReader {

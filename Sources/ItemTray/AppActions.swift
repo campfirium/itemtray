@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 
 /// What clicking an app's status item does, and its menu.
 final class AppActions: NSObject {

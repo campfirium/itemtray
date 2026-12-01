@@ -1,4 +1,4 @@
-import ItemtrayCore
+import ItemTrayCore
 import XCTest
 
 final class DragProgressTests: XCTestCase {

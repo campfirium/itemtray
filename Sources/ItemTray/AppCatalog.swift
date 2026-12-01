@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 
 /// How an app is known: by bundle identifier, or by path when it has none.
 enum AppKey {

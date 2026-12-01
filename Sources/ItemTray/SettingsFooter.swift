@@ -17,7 +17,7 @@ struct SettingsFooter: View {
                 updatesPicker
             }
             row {
-                Text("Itemtray v\(version)").foregroundStyle(.secondary)
+                Text("ItemTray v\(version)").foregroundStyle(.secondary)
                 iconLink("globe", label: "Website", to: "https://campfirium.com/itemtray")
                     .padding(.leading, 4)
                 iconLink("github", label: "GitHub", to: "https://github.com/Campfirium/itemtray")

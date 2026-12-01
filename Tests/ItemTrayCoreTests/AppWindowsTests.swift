@@ -1,6 +1,6 @@
 import CoreGraphics
 import XCTest
-@testable import ItemtrayCore
+@testable import ItemTrayCore
 
 final class AppWindowsTests: XCTestCase {
     func testOnlyVisibleNormalWindowsOfTheProgramCount() {

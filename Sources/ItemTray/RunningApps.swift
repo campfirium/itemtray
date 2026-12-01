@@ -1,7 +1,7 @@
 import AppKit
 
 /// Apps with a Dock icon that are running, most recently used first. The system does not
-/// expose the Command-Tab order, so recency is only known from the time Itemtray starts.
+/// expose the Command-Tab order, so recency is only known from the time ItemTray starts.
 final class RunningApps: NSObject {
     var onChange: (() -> Void)?
     var onLaunch: ((NSRunningApplication) -> Void)?

@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "Itemtray",
+    name: "ItemTray",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(name: "ItemtrayCore"),
-        .executableTarget(name: "Itemtray", dependencies: ["ItemtrayCore"]),
-        .testTarget(name: "ItemtrayCoreTests", dependencies: ["ItemtrayCore"]),
+        .target(name: "ItemTrayCore"),
+        .executableTarget(name: "ItemTray", dependencies: ["ItemTrayCore"]),
+        .testTarget(name: "ItemTrayCoreTests", dependencies: ["ItemTrayCore"]),
     ]
 )

@@ -21,7 +21,7 @@ final class CollapseBar: NSObject {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Itemtray boundary"
+        image.accessibilityDescription = "ItemTray boundary"
         return image
     }()
 
@@ -108,7 +108,7 @@ final class CollapseBar: NSObject {
         divider.length = isCollapsed ? wide : NSStatusItem.variableLength
         spare?.length = isCollapsed ? wide : 0
         chevron.button?.image = NSImage(systemSymbolName: isCollapsed ? "chevron.left" : "chevron.right",
-                                        accessibilityDescription: "Itemtray")
+                                        accessibilityDescription: "ItemTray")
     }
 
     /// Left click collapses or expands; right click opens the settings.

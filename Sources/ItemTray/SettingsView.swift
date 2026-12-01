@@ -1,4 +1,4 @@
-import ItemtrayCore
+import ItemTrayCore
 import SwiftUI
 
 struct SettingsView: View {

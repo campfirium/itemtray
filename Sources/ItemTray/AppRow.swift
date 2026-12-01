@@ -1,4 +1,4 @@
-import ItemtrayCore
+import ItemTrayCore
 import SwiftUI
 
 /// One row of app icons. Dropping on a behavior row places an app there; dropping on the

@@ -1,5 +1,5 @@
 import AppKit
-import ItemtrayCore
+import ItemTrayCore
 
 /// Drags shown items where they belong: an item that just appeared left of the button goes
 /// right of it (macOS puts new items inside the collapsed area), and after a change in

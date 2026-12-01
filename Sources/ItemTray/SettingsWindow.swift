@@ -31,7 +31,7 @@ final class SettingsWindow {
         // The window follows the content as rows gain and lose lines.
         content.sizingOptions = [.preferredContentSize]
         let window = NSWindow(contentViewController: content)
-        window.title = "Itemtray Settings"
+        window.title = "ItemTray Settings"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         // Take the content's size first, so that centering uses the real height.
