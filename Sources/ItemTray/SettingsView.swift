@@ -41,6 +41,9 @@ struct SettingsView: View {
 
     @ViewBuilder private var availableRows: some View {
         Text("Available Icons").font(.system(size: 15, weight: .bold))
+        Text("System icons aren't listed here. Hold ⌘ and drag them in the menu bar.")
+            .foregroundStyle(.secondary)
+            .padding(.bottom, 4)
         AppRow(title: "Running Apps", bundleIDs: model.running.filter(isAvailable),
                model: model, behavior: nil)
         OtherIconsRow(others: others)

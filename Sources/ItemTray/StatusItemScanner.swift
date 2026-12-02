@@ -13,12 +13,11 @@ struct ForeignItem {
 enum StatusItemScanner {
     private static let queue = DispatchQueue(label: "com.campfirium.itemtray.scan", qos: .userInitiated)
     private static let systemServer = "com.apple.systemuiserver"
-    private static let skipped = ["com.apple.MenuBarAgent", "com.apple.controlcenter"]
 
     static func scan(completion: @escaping ([ForeignItem]) -> Void) {
         let apps = NSWorkspace.shared.runningApplications.filter {
             $0.processIdentifier != getpid() && $0.bundleIdentifier != Bundle.main.bundleIdentifier
-                && !skipped.contains($0.bundleIdentifier ?? "")
+                && !isSystemAgent($0)
         }
         queue.async {
             var found: [ForeignItem] = []
@@ -32,6 +31,13 @@ enum StatusItemScanner {
             let sorted = found.sorted { $0.frame.minX < $1.frame.minX }
             DispatchQueue.main.async { completion(sorted) }
         }
+    }
+
+    /// System agents (Control Center, input menu, ...) live under /System/Library and have no
+    /// readable name or icon. The one exception is SystemUIServer, which hosts Time Machine.
+    private static func isSystemAgent(_ app: NSRunningApplication) -> Bool {
+        app.bundleIdentifier != systemServer
+            && app.bundleURL?.path.hasPrefix("/System/Library/") == true
     }
 
     /// An app's first item; apps with several are rare.
