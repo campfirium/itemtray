@@ -33,7 +33,7 @@ struct SettingsView: View {
             .padding(.bottom, 4)
         ForEach(Behavior.allCases, id: \.self) { behavior in
             AppRow(title: behavior.title, bundleIDs: model.config.bundleIDs(in: behavior),
-                   model: model, behavior: behavior, running: model.runningKeys,
+                   model: model, behavior: behavior,
                    others: behavior == .hidden ? others.icons.filter(\.isTucked) : [],
                    toggle: others.toggle, addApp: behavior == .always ? addApp : nil)
         }

@@ -8,8 +8,6 @@ struct AppRow: View {
     let bundleIDs: [String]
     let model: TrayModel
     let behavior: Behavior?
-    /// Apps to mark with a dot, as the Dock does.
-    var running: Set<String> = []
     /// Other apps' tucked icons, shown after this row's own apps.
     var others: [OtherIcon] = []
     var toggle: (OtherIcon) -> Void = { _ in }
@@ -67,11 +65,7 @@ struct AppRow: View {
     }
 
     private func icon(_ app: AppInfo) -> some View {
-        VStack(spacing: 1) {
-            Image(nsImage: app.icon(size: IconTray.iconSize))
-            Capsule().fill(.secondary).frame(width: 14, height: 3)
-                .opacity(running.contains(app.bundleID) ? 1 : 0)
-        }
+        Image(nsImage: app.icon(size: IconTray.iconSize))
             .help(app.name)
             .accessibilityLabel(app.name)
             .draggable(app.bundleID)
