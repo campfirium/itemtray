@@ -1,8 +1,10 @@
 # ItemTray
 
-A small macOS menu bar app that puts the apps you choose, with their Dock badges, in your menu bar.
+ItemTray is a free, open-source macOS menu bar app launcher and switcher with Dock badges.
 
-ItemTray shows each chosen app as a status item. Click it to open or switch to the app. Its Dock badge (for example the unread count) appears on the icon, so you can see it without the Dock.
+Launch and switch between apps directly from the menu bar, and view unread counts without showing the Dock. Choose which apps appear, arrange them in your preferred order, and access icons that don't fit in the menu bar by holding ⌘ over it.
+
+![ItemTray shows app icons and an unread count in the macOS menu bar alongside its settings window.](docs/itemtray-hero.png)
 
 ## Features
 
