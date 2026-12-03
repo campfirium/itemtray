@@ -2,22 +2,24 @@
 
 ItemTray is a free, open-source macOS menu bar app launcher and switcher with Dock badges.
 
-Launch and switch between apps directly from the menu bar, and view unread counts without showing the Dock. Choose which apps appear, arrange them in your preferred order, and access icons that don't fit in the menu bar by holding ⌘ over it.
+Launch and switch between apps directly from the menu bar, and view unread counts without showing the Dock. Choose which apps appear, arrange them in your preferred order, and collapse the ones you rarely need, then show them with a click or by holding ⌘ while hovering over the menu bar.
 
 ![ItemTray shows app icons and an unread count in the macOS menu bar alongside its settings window.](docs/itemtray-hero.png)
 
 ## Features
 
-- Pick which apps appear in the menu bar and drag them into the order you want.
-- Dock badges are mirrored onto each icon.
-- Hold ⌘ over the menu bar to list the icons that do not fit.
-- Optional launch at login.
-- Updates through Sparkle: manual check, automatic check, or automatic install.
+- Choose which apps appear in the menu bar and when: always, only when running, or only when they have a Dock badge.
+- Drag to reorder app icons.
+- Click an icon to open or switch to an app.
+- View Dock badges without showing the Dock.
+- Collapse the icons you rarely need, and click the arrow or hold ⌘ while hovering over the menu bar to show them.
+- Optionally launch at login.
+- Check for updates manually, or let ItemTray check or install them automatically.
 
 ## Requirements
 
-- macOS 14 or later.
-- Accessibility permission, to read badges and arrange icons. ItemTray asks for it in its settings window and works without it, only without these features.
+- macOS 14 or later. Apple silicon only.
+- Accessibility access, to read Dock badges and arrange icons. ItemTray asks for it at launch.
 
 ## Install
 
@@ -29,7 +31,7 @@ Download the latest `ItemTray-<version>.dmg` from the [Releases](https://github.
 sh scripts/build-app.sh
 ```
 
-This builds, tests and packages `ItemTray.app` under `.build/`. Set `SIGN_IDENTITY` to sign with your own certificate; the default is an ad hoc signature. Builds without `SPARKLE_PUBLIC_KEY` do not update themselves.
+This builds, tests and packages `ItemTray.app` under `.build/`. Set `SIGN_IDENTITY` to sign with your own certificate; the default is an ad hoc signature. To build without built-in updates, set `SPARKLE_PUBLIC_KEY` to an empty string.
 
 Maintainers publish a release by pushing a `v*` tag; see `.github/workflows/release.yml` and `scripts/release.sh`.
 
